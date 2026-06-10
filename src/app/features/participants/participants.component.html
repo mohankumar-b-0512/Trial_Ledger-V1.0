@@ -1,0 +1,120 @@
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Participants</h2>
+    <p class="text-muted mb-0">
+      Enrollment roster across all studies.
+      @if (canCreate()) {
+        <span class="ms-1">To enroll, open a study and click <strong>Enroll</strong>.</span>
+      }
+    </p>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+    <input class="form-control" style="max-width:300px"
+      placeholder="Search by ID, name or external ID…"
+      (input)="search.set($any($event.target).value)">
+    <select class="form-select" style="max-width:180px" (change)="statusFilter.set($any($event.target).value)">
+      <option value="">All statuses</option>
+      @for (s of statuses; track s) { <option [value]="s">{{ s }}</option> }
+    </select>
+    @if (canListStudy()) {
+      <select class="form-select" style="max-width:260px" (change)="studyFilter.set($any($event.target).value)">
+        <option value="">All studies</option>
+        @for (s of studies(); track s.studyId) {
+          <option [value]="s.studyId">#{{ s.studyId }} – {{ s.title }}
+          </option>
+        }
+      </select>
+    }
+    <span class="ms-auto small text-muted">{{ filtered().length }} participants</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    @if (loading()) {
+      <tl-spinner block label="Loading participants…" />
+    } @else if (error()) {
+      <div class="p-3">
+        <div class="alert alert-danger d-flex justify-content-between align-items-center mb-0">
+          <span>{{ error() }}</span>
+          <button class="btn btn-sm btn-outline-danger" (click)="load()">Retry</button>
+        </div>
+      </div>
+    } @else if (filtered().length === 0) {
+      <div class="p-4">
+        <div class="text-center text-muted py-4">
+          <div class="fw-semibold mb-1">No participants</div>
+          <div class="small">Open a study and click Enroll to add the first participant.</div>
+        </div>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead>
+            <tr>
+              <th style="width:80px">ID</th>
+              <th>Participant</th>
+              <th>Study</th>
+              <th>DOB</th>
+              <th>Contact</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of filtered(); track p.participantId) {
+              <tr>
+                <td><span class="badge bg-soft-primary">#{{ p.participantId }}</span></td>
+                <td>
+                  <div class="fw-semibold">{{ p.name }}</div>
+                  <small class="text-muted mono">{{ p.externalId }}</small>
+                </td>
+                <td>
+                  <span class="badge bg-soft-secondary me-1">#{{ p.studyId }}</span>
+                  <small>{{ studyTitle(p.studyId) }}</small>
+                </td>
+                <td><small class="text-muted">{{ p.dob | date:'mediumDate' }}</small></td>
+                <td><small class="text-muted">{{ p.contactInfo }}</small></td>
+                <td><tl-status [value]="p.enrollmentStatus" /></td>
+                <td class="text-end">
+                  <a class="btn btn-sm btn-light me-1"
+                    [routerLink]="['/participants', p.participantId]"
+                    title="Open participant dashboard">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  @if (canViewConsent()) {
+                    <a class="btn btn-sm btn-light me-1"
+                      [routerLink]="['/consents']"
+                      [queryParams]="{ participantId: p.participantId }"
+                      title="Consents">
+                      <i class="bi bi-pen"></i>
+                    </a>
+                  }
+                  @if (canViewVisits()) {
+                    <a class="btn btn-sm btn-light me-1"
+                      [routerLink]="['/visits']"
+                      [queryParams]="{ participantId: p.participantId }"
+                      title="Visits">
+                      <i class="bi bi-calendar-event"></i>
+                    </a>
+                  }
+                  @if (canUpdate()) {
+                    <select class="form-select form-select-sm d-inline-block" style="width:auto"
+                      (change)="updateStatus(p, $any($event.target).value)">
+                      <option value="">Status…</option>
+                      @for (s of statuses; track s) { <option [value]="s">{{ s }}</option> }
+                    </select>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+

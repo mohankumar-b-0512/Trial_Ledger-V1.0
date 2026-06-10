@@ -1,0 +1,218 @@
+@if (study(); as s) {
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+    <div>
+      <a routerLink="/studies" class="small text-muted">← Back to studies</a>
+      <h2 class="fw-bold mb-1">{{ s.title }} #{{s.studyId}}</h2>
+      <p class="text-muted mb-0">
+        {{ s.sponsor }} · Protocol #{{ s.protocolNumber }} ·
+        <tl-status [value]="s.status" />
+      </p>
+    </div>
+    @if (canCreateProtocol()) {
+      <button class="btn btn-primary" (click)="openProtocol()">
+        <i class="bi bi-plus-lg me-1"></i> New protocol version
+      </button>
+    } @if (canEnroll()) {
+                <button class="btn btn-sm btn-primary" (click)="openEnroll()" title="Enroll a participant into this study">
+                  <i class="bi bi-plus-lg me-1"></i> Enroll Participant
+                </button>
+              }
+  </div>
+
+  <div class="row g-3 mb-4">
+    @if (canViewParticipants()) {
+      <div class="col-md-6 col-xl-3">
+        <div class="card"><div class="card-body">
+          <div class="text-muted small">Participants</div>
+          <div class="fs-5 fw-bold">{{ stats()?.totalParticipants ?? participants().length }}</div>
+        </div></div>
+      </div>
+      <div class="col-md-6 col-xl-3">
+        <div class="card"><div class="card-body">
+          <div class="text-muted small">Enrolled</div>
+          <div class="fs-5 fw-bold">{{ stats()?.enrolledCount ?? '—' }}</div>
+        </div></div>
+      </div>
+    }
+    @if (canViewSamples()) {
+      <div class="col-md-6 col-xl-3">
+        <div class="card"><div class="card-body">
+          <div class="text-muted small">Samples</div>
+          <div class="fs-5 fw-bold">{{ samples().length }}</div>
+        </div></div>
+      </div>
+    }
+    <div class="col-md-6 col-xl-3">
+      <div class="card"><div class="card-body">
+        <div class="text-muted small">Adverse events</div>
+        <div class="fs-5 fw-bold">{{ adverseEvents().length }}</div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+      <h6 class="fw-bold mb-0">Protocol versions</h6>
+      <span class="small text-muted">{{ protocols().length }} versions</span>
+    </div>
+    <div class="card-body p-0">
+      @if (protocols().length === 0) {
+        <div class="p-4">
+          <div class="text-center text-muted py-4">
+            <div class="fw-semibold mb-1">No protocol versions</div>
+            <div class="small">Add the first version to begin.</div>
+          </div>
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover mb-0 align-middle">
+            <thead>
+              <tr><th>Protocol ID</th><th>Version</th><th>Document</th><th>Effective</th><th>Status</th><th>Approver</th><th class="text-end">Actions</th></tr>
+            </thead>
+            <tbody>
+              @for (p of protocols(); track p.protocolId) {
+                <tr>
+                  <td><span class="badge bg-soft-primary">#{{ p.protocolId }}</span></td>
+                  <td class="fw-semibold">v{{ p.versionNumber }}</td>
+                  <td><a [href]="p.documentUrl" target="_blank" class="mono small truncate">{{ p.documentUrl }}</a></td>
+                  <td><small class="text-muted">{{ p.effectiveDate | date:'mediumDate' }}</small></td>
+                  <td><tl-status [value]="p.status" /></td>
+                  <td><small class="text-muted">{{ p.approvedById || '—' }}</small></td>
+                  <td class="text-end">
+                    @if (canApproveProtocol()) {
+                      <button class="btn btn-sm btn-success me-1" (click)="approve(p)"
+                        [disabled]="p.status !== 'UNDER_REVIEW'"
+                        [title]="p.status === 'UNDER_REVIEW' ? 'Approve this protocol version' : 'Only versions UNDER_REVIEW can be approved'">
+                        Approve
+                      </button>
+                    }
+                    @if (canManageProtocol()) {
+                      <select class="form-select form-select-sm d-inline-block me-1" style="width:auto"
+                        (change)="changeProtocolStatus(p, $any($event.target).value)">
+                        <option value="">Status…</option>
+                        @for (st of protocolStatuses; track st) { <option [value]="st">{{ st }}</option> }
+                      </select>
+                      <button class="btn btn-sm btn-outline-danger" (click)="delProtocol(p)">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="row g-3">
+    @if (canViewParticipants()) {
+      <div class="col-lg-6">
+        <div class="card">
+          <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold mb-0">Participants</h6>
+            <div class="d-flex align-items-center gap-2">
+             
+              <a [routerLink]="['/participants']" [queryParams]="{ studyId: id }" class="small">View →</a>
+            </div>
+          </div>
+          <div class="card-body p-0">
+            @if (participants().length === 0) { <div class="p-3 text-muted">No participants yet.</div> }
+            @else {
+              <ul class="list-group list-group-flush">
+                @for (p of participants().slice(0, 6); track p.participantId) {
+                  <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                      <div class="fw-semibold">{{ p.name }}</div>
+                      <small class="text-muted">{{ p.externalId }}</small>
+                    </div>
+                    <tl-status [value]="p.enrollmentStatus" />
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+      </div>
+    }
+    @if (canViewSamples()) {
+      <div class="col-lg-6">
+        <div class="card">
+          <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold mb-0">Recent samples</h6>
+            <a [routerLink]="['/samples']" [queryParams]="{ studyId: id }" class="small">View →</a>
+          </div>
+          <div class="card-body p-0">
+            @if (samples().length === 0) { <div class="p-3 text-muted">No samples for this study.</div> }
+            @else {
+              <ul class="list-group list-group-flush">
+                @for (s of samples().slice(0, 6); track s.sampleId) {
+                  <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                      <div class="fw-semibold">#{{ s.sampleId }} – {{ s.sampleType }}</div>
+                      <small class="text-muted">Collected by {{ s.collectedBy }}</small>
+                    </div>
+                    <tl-status [value]="s.status" />
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <tl-modal [open]="protOpen()" title="New protocol version" (close)="protOpen.set(false)">
+    <form [formGroup]="protForm" class="row g-3">
+      <div class="col-md-6"><label class="form-label">Version number</label><input class="form-control" formControlName="versionNumber"></div>
+      <div class="col-md-6"><label class="form-label">Effective date</label><input type="date" class="form-control" formControlName="effectiveDate"></div>
+      <div class="col-12"><label class="form-label">Document URL</label><input class="form-control" formControlName="documentUrl"></div>
+    </form>
+    <div modalFooter>
+      <button class="btn btn-light" (click)="protOpen.set(false)">Cancel</button>
+      <button class="btn btn-primary" [disabled]="protForm.invalid" (click)="submitProt()">Save</button>
+    </div>
+  </tl-modal>
+
+  <tl-modal [open]="enrollOpen()" title="Enroll participant" (close)="enrollOpen.set(false)">
+    <form [formGroup]="enrollForm" class="row g-3">
+      <div class="col-12">
+        <div class="alert alert-info py-2 mb-0 small">
+          Enrolling into <strong>{{ s.title }}</strong> (#{{ s.studyId }}).
+        </div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">External ID</label>
+        <input class="form-control" formControlName="externalId" placeholder="e.g. P-2026-001">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Full name</label>
+        <input class="form-control" formControlName="name">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Email</label>
+        <input type="email" class="form-control" formControlName="email" placeholder="participant@example.com">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Phone</label>
+        <input class="form-control" formControlName="phone">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Date of birth</label>
+        <input type="date" class="form-control" formControlName="dob">
+      </div>
+    </form>
+    <div modalFooter>
+      <button class="btn btn-light" (click)="enrollOpen.set(false)">Cancel</button>
+      <button class="btn btn-primary" [disabled]="enrollForm.invalid" (click)="submitEnroll()">Enroll</button>
+    </div>
+  </tl-modal>
+} @else if (loading()) {
+  <tl-spinner block label="Loading study…" />
+} @else if (error()) {
+  <div class="alert alert-danger d-flex justify-content-between align-items-center mb-0">
+    <span>{{ error() }}</span>
+  </div>
+}

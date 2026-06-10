@@ -1,0 +1,95 @@
+<tl-toasts />
+<div class="auth-shell">
+  <aside class="auth-hero d-none d-lg-flex flex-column justify-content-between">
+    <div>
+      <div class="brand d-flex align-items-center gap-2">
+        <span class="brand-logo">TL</span>
+        <span class="fs-4 fw-bold">TrialLedger</span>
+      </div>
+      <h1 class="mt-5 fw-bold lh-sm">Participant consent &amp; data provenance, audit-ready.</h1>
+      <p class="lead opacity-75">One platform for clinical research teams to manage consent, samples,
+        chain-of-custody, and regulatory exports — secure by default, traceable end-to-end.</p>
+
+      <div class="feature-grid mt-4">
+        <div class="feature">
+          <i class="bi bi-pen"></i>
+          <div>
+            <div class="fw-semibold">E-Consent</div>
+            <div class="small opacity-75">Versioned electronic consent with hashes.</div>
+          </div>
+        </div>
+        <div class="feature">
+          <i class="bi bi-link-45deg"></i>
+          <div>
+            <div class="fw-semibold">Chain of Custody</div>
+            <div class="small opacity-75">Sample lifecycle tracking.</div>
+          </div>
+        </div>
+        <div class="feature">
+          <i class="bi bi-shield-check"></i>
+          <div>
+            <div class="fw-semibold">Provenance</div>
+            <div class="small opacity-75">Immutable audit logs &amp; snapshots.</div>
+          </div>
+        </div>
+        <div class="feature">
+          <i class="bi bi-bar-chart"></i>
+          <div>
+            <div class="fw-semibold">Reports</div>
+            <div class="small opacity-75">Enrollment, AE, regulatory exports.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="small opacity-75">&copy; TrialLedger — Built for clinical research teams.</div>
+  </aside>
+
+  <section class="auth-form">
+    <div class="auth-card">
+      <h2 class="fw-bold mb-1">Welcome back</h2>
+      <p class="text-muted mb-4">Sign in to access your study workspace.</p>
+
+      <form [formGroup]="form" (submit)="submit()" >
+        <div class="mb-3">
+          <label class="form-label">Email</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+            <input type="email" class="form-control" formControlName="email" placeholder="you@example.com" >
+          </div>
+          @if (form.controls.email.invalid && form.controls.email.touched) {
+            <div class="form-text text-danger">Valid email required</div>
+          }
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+            <input type="password" class="form-control" formControlName="password" placeholder="••••••••">
+          </div>
+          @if (form.controls.password.invalid && form.controls.password.touched) {
+            <div class="form-text text-danger">8–50 characters</div>
+          }
+        </div>
+
+        <div class="d-flex justify-content-between mb-3 small">
+          <a routerLink="/forgot-password">Forgot password?</a>
+          <a routerLink="/forgot-username">Forgot username?</a>
+        </div>
+
+        <button class="btn btn-primary w-100" type="submit" [disabled]="form.invalid || loading()">
+          @if (loading()) {
+            <span class="spinner-border spinner-border-sm me-2"></span> Signing in…
+          } @else {
+            Sign in
+          }
+        </button>
+      </form>
+
+      <div class="text-center mt-4 small text-muted">
+        Need an account? Ask your study coordinator, administrator or principal investigator to
+        provision one for you.
+      </div>
+    </div>
+  </section>
+</div>

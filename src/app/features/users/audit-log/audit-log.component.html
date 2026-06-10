@@ -1,0 +1,107 @@
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Audit log</h2>
+    <p class="text-muted mb-0">Immutable record of every action across the platform.</p>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+    <select class="form-select" style="max-width:200px" [(ngModel)]="mode" (change)="run()">
+      <option value="all">All entries</option>
+      <option value="action">By action</option>
+      <option value="user">By user ID</option>
+      <option value="range">By date range</option>
+    </select>
+
+    @if (mode() === 'action') {
+      <input class="form-control" style="max-width:240px" placeholder="e.g. GET, POST" [(ngModel)]="actionFilter">
+      <button class="btn btn-primary" (click)="run()">Search</button>
+    }
+    @if (mode() === 'user') {
+      <input type="number" class="form-control" style="max-width:200px" placeholder="User ID" [(ngModel)]="userIdFilter">
+      <button class="btn btn-primary" (click)="run()">Search</button>
+    }
+    @if (mode() === 'range') {
+      <input type="datetime-local" class="form-control" style="max-width:220px" [(ngModel)]="from">
+      <input type="datetime-local" class="form-control" style="max-width:220px" [(ngModel)]="to">
+      <button class="btn btn-primary" (click)="run()">Search</button>
+    }
+
+    <span class="ms-auto small text-muted">
+      Showing {{ items().length }} of {{ totalCount() }} entries
+    </span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    @if (loading()) {
+      <div class="p-4">
+        <tl-spinner block label="Loading audit log…" />
+      </div>
+    } @else if (error()) {
+      <div class="p-4">
+        <div class="alert alert-danger d-flex justify-content-between align-items-center mb-0">
+          <span>{{ error() }}</span>
+          <button class="btn btn-sm btn-outline-danger" (click)="load()">Retry</button>
+        </div>
+      </div>
+    } @else if (items().length === 0) {
+      <div class="p-4">
+        <div class="text-center text-muted py-4">
+          <div class="fw-semibold mb-1">No audit entries</div>
+          <div class="small">Adjust filters or perform an action to see logs.</div>
+        </div>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead>
+            <tr>
+              <th style="width:60px">ID</th><th>When</th><th>User</th><th>Action</th><th>Resource</th><th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of items(); track e.auditId) {
+              <tr>
+                <td class="mono"><small class="text-muted">#{{ e.auditId }}</small></td>
+                <td><small class="text-muted">{{ e.timestamp | date:'medium' }}</small></td>
+                <td><span class="badge bg-soft-secondary">U{{ e.userId }}</span></td>
+                <td><span class="badge bg-soft-purple">{{ e.action }}</span></td>
+                <td><small class="mono">{{ e.resource }}</small></td>
+                <td>
+                  <details>
+                    <summary class="small text-muted">View JSON</summary>
+                    <pre class="mono small mb-0 mt-2">{{ e.details | json }}</pre>
+                  </details>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPages() > 1) {
+        <nav class="d-flex justify-content-center py-3 border-top" aria-label="Audit pagination">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item" [class.disabled]="pageNumber() === 0">
+              <button class="page-link" (click)="go(pageNumber() - 1)">‹ Prev</button>
+            </li>
+            @for (p of pageNumbers(); track p) {
+              <li class="page-item" [class.active]="p === pageNumber()">
+                <button class="page-link" (click)="go(p)">{{ p + 1 }}</button>
+              </li>
+            }
+            <li class="page-item" [class.disabled]="pageNumber() + 1 >= totalPages()">
+              <button class="page-link" (click)="go(pageNumber() + 1)">Next ›</button>
+            </li>
+          </ul>
+        </nav>
+        <div class="text-center pb-3">
+          <small class="text-muted">Page {{ pageNumber() + 1 }} of {{ totalPages() }}</small>
+        </div>
+      }
+    }
+  </div>
+</div>

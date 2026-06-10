@@ -1,0 +1,2 @@
+.notif { cursor: pointer; }
+.notif.unread { background: var(--tl-primary-light); font-weight: 500; }

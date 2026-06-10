@@ -1,0 +1,196 @@
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Consent records</h2>
+    <p class="text-muted mb-0">View, capture and withdraw participant consent.</p>
+  </div>
+  @if (canCreate()) {
+    <button class="btn btn-primary" (click)="openRecord()">
+      <i class="bi bi-pen me-1"></i> Record consent
+    </button>
+  }
+</div>
+
+<!--
+  Participants see only their own consents — no scope/study/search UI.
+  Staff roles get the full toolbar.
+-->
+@if (isParticipant()) {
+  <div class="card mb-3">
+    <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-shield-lock text-tl-primary"></i>
+        <span class="small text-muted">
+          Showing your consent records only.
+          @if (participantId()) {
+            <span class="badge bg-soft-primary ms-1">Participant #{{ participantId() }}</span>
+          }
+        </span>
+      </div>
+      <span class="small text-muted">{{ list().length }} records</span>
+    </div>
+  </div>
+}
+@else {
+  <div class="card mb-3">
+    <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+      <select class="form-select" style="max-width:200px"
+              [value]="scope()"
+              (change)="scope.set($any($event.target).value)">
+        @if (canViewByParticipant()) { <option value="participant">By participant</option> }
+        @if (canViewByStudy())       { <option value="study">By study</option> }
+      </select>
+
+      @if (scope() === 'participant') {
+        <div style="min-width:300px; max-width:400px; flex:1">
+          @if (canListParticipants()) {
+            <select class="form-select" [value]="participantId() ?? ''"
+                    (change)="participantId.set(+($any($event.target).value) || null)">
+              <option value="">— Select participant —</option>
+              @for (p of participants(); track p.participantId) {
+                <option [value]="p.participantId">#{{ p.participantId }} {{ p.name }}</option>
+              }
+            </select>
+          } @else {
+            <input type="number" class="form-control" placeholder="Enter participant ID"
+                   [value]="participantId() ?? ''"
+                   (input)="participantId.set(+($any($event.target).value) || null)">
+          }
+        </div>
+      } @else {
+        <div style="min-width:300px; max-width:400px; flex:1">
+          @if (canListStudy()) {
+            <select class="form-select" [value]="studyId() ?? ''"
+                    (change)="studyId.set(+($any($event.target).value) || null)">
+              <option value="">— Select study —</option>
+              @for (s of studies(); track s.studyId) {
+                <option [value]="s.studyId">#{{ s.studyId }} {{ s.title }}</option>
+              }
+            </select>
+          } @else {
+            <input type="number" class="form-control" placeholder="Enter study ID"
+                   [value]="studyId() ?? ''"
+                   (input)="studyId.set(+($any($event.target).value) || null)">
+          }
+        </div>
+      }
+
+      <button class="btn btn-outline-primary" (click)="load()">Load</button>
+      <span class="ms-auto small text-muted">{{ list().length }} records</span>
+    </div>
+  </div>
+}
+
+<div class="card">
+  <div class="card-body p-0">
+    @if (loading()) {
+      <div class="p-4">
+        <tl-spinner block label="Loading consents…" />
+      </div>
+    } @else if (error()) {
+      <div class="p-4">
+        <div class="alert alert-danger d-flex justify-content-between align-items-center mb-0">
+          <span>{{ error() }}</span>
+          <button class="btn btn-sm btn-outline-danger" (click)="load()">Retry</button>
+        </div>
+      </div>
+    } @else if (list().length === 0) {
+      <div class="p-4">
+        <div class="text-center text-muted py-4">
+          <div class="fw-semibold mb-1">No consents loaded</div>
+          <div class="small">Pick a participant or study and click Load.</div>
+        </div>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead>
+            <tr><th>Consent ID</th><th>Participant</th><th>Protocol</th><th>Version</th><th>Method</th><th>Signed</th><th>Status</th><th class="text-end">Actions</th></tr>
+          </thead>
+          <tbody>
+            @for (c of list(); track c.consentId) {
+              <tr>
+                <td class="mono">{{ c.consentId }}</td>
+                <td>{{ participantName(c.participantId) }}</td>
+                <td class="mono">#{{ c.protocolId }}</td>
+                <td>v{{ c.versionNumber }}</td>
+                <td><span class="badge bg-soft-secondary">{{ c.consentMethod }}</span></td>
+                <td><small class="text-muted">{{ c.consentDate | date:'medium' }}</small></td>
+                <td><tl-status [value]="c.status" /></td>
+                <td class="text-end">
+                  @if (canVerify()) {
+                    <button class="btn btn-sm btn-light me-1" (click)="verify(c)" title="Verify document hash">
+                      <i class="bi bi-shield-check"></i>
+                    </button>
+                  }
+                  @if (canWithdraw() && c.status === 'ACTIVE') {
+                    <button class="btn btn-sm btn-outline-danger" (click)="openWithdraw(c)">Withdraw</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+<tl-modal [open]="recordOpen()" title="Record consent" (close)="recordOpen.set(false)">
+  <form [formGroup]="recordForm" class="row g-3">
+    <div class="col-12">
+      <label class="form-label">Participant</label>
+      @if (canListParticipants()) {
+        <select class="form-select"
+                [value]="recordForm.controls.participantId.value ?? ''"
+                (change)="setRecordParticipant(+($any($event.target).value) || null)">
+          <option value="">— Select participant —</option>
+          @for (p of participants(); track p.participantId) {
+            <option [value]="p.participantId">#{{ p.participantId }} {{ p.name }}</option>
+          }
+        </select>
+      } @else {
+        <input type="number" class="form-control" placeholder="Enter participant ID"
+               [value]="recordForm.controls.participantId.value ?? ''"
+               (input)="setRecordParticipant(+($any($event.target).value) || null)">
+      }
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Protocol ID</label>
+      <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-hash"></i></span>
+        <input type="number" class="form-control" formControlName="protocolId">
+      </div>
+    </div>
+    <div class="col-md-6"><label class="form-label">Version number</label><input class="form-control" formControlName="versionNumber"></div>
+    <div class="col-md-6">
+      <label class="form-label">Method</label>
+      <select class="form-select" formControlName="consentMethod">
+        <option value="ELECTRONIC">Electronic</option>
+        <option value="IN_PERSON">In-Person</option>
+      </select>
+    </div>
+    <div class="col-12"><label class="form-label">Signed document URI</label><input class="form-control" formControlName="signedDocumentUri"></div>
+  </form>
+  <div modalFooter>
+    <button class="btn btn-light" (click)="recordOpen.set(false)">Cancel</button>
+    <button class="btn btn-primary" [disabled]="recordForm.invalid" (click)="submitRecord()">Save</button>
+  </div>
+</tl-modal>
+
+<tl-modal [open]="withdrawOpen()" title="Withdraw consent" (close)="withdrawOpen.set(false)">
+  <form [formGroup]="withdrawForm" class="row g-3">
+    <div class="col-12"><label class="form-label">Reason</label><textarea class="form-control" formControlName="reason" rows="3"></textarea></div>
+    <div class="col-12">
+      <label class="form-label">Effect on data</label>
+      <select class="form-select" formControlName="effectOnData">
+        <option value="RETAIN">Retain collected data</option>
+        <option value="DESTROY">Destroy collected data</option>
+        <option value="ANONYMIZE">Anonymize collected data</option>
+      </select>
+    </div>
+  </form>
+  <div modalFooter>
+    <button class="btn btn-light" (click)="withdrawOpen.set(false)">Cancel</button>
+    <button class="btn btn-danger" [disabled]="withdrawForm.invalid" (click)="submitWithdraw()">Withdraw</button>
+  </div>
+</tl-modal>
